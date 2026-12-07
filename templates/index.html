@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ОДД-Эксперт — выбор мер управления движением</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22%3E%3Cpath d=%22M24 4 45 41H3z%22 fill=%22%23f5b301%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M24 4 45 41H3z" fill="#f5b301" stroke="#1d2230" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="21.5" y="16" width="5" height="13" rx="2" fill="#1d2230"/>
+      <circle cx="24" cy="34.5" r="2.8" fill="#1d2230"/>
+    </svg>
+    <div>
+      <div class="brand-title">ОДД-Эксперт</div>
+      <div class="brand-sub">Экспертная система выбора мер управления дорожным движением · CLIPS</div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="consult" class="active">Консультация</button>
+    <button data-tab="kb">База знаний</button>
+    <button data-tab="builder">Конструктор</button>
+    <button data-tab="check">Проверка БЗ</button>
+  </nav>
+  <div class="kb-stats" id="kbStats"></div>
+</header>
+
+<main>
+  <!--КОНСУЛЬТАЦИЯ-->
+  <section class="tab-panel active" id="tab-consult">
+    <div class="consult">
+      <aside class="form-col">
+        <div class="presets">
+          <div class="label-sm">Примеры ситуаций</div>
+          <div class="chips" id="presets"></div>
+        </div>
+        <form id="situationForm" autocomplete="off"></form>
+        <button class="btn primary big" id="runBtn">Получить рекомендации</button>
+      </aside>
+
+      <div class="result-col" id="result">
+        <div class="empty-state">
+          <div class="road"><span></span><span></span><span></span></div>
+          <h2>Опишите дорожную ситуацию</h2>
+          <p>Заполните параметры слева или выберите пример. Система выполнит прямой логический вывод
+            в CLIPS, предложит меры по приоритетам и покажет цепочку сработавших правил.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!--БАЗА ЗНАНИЙ-->
+  <section class="tab-panel" id="tab-kb">
+    <div class="kb-head">
+      <input type="search" id="ruleSearch" placeholder="Поиск по имени, пояснению или тексту правила…">
+      <select id="moduleFilter"><option value="">Все модули</option></select>
+      <label class="btn ghost upload">Загрузить модуль .clp<input type="file" id="uploadClp" accept=".clp" hidden></label>
+    </div>
+    <div class="kb-layout">
+      <div>
+        <div class="section-title">Правила <span id="ruleCount" class="muted"></span></div>
+        <div id="ruleList" class="rule-list"></div>
+      </div>
+      <div class="kb-side">
+        <div class="card">
+          <div class="section-title">Модули базы знаний</div>
+          <ol id="fileList" class="file-list"></ol>
+          <p class="muted small">Модули загружаются в порядке имён. Новый файл в каталоге <code>kb/</code>
+            или <code>kb/user/</code> подключается без изменения программы.</p>
+        </div>
+        <div class="card">
+          <div class="section-title">Пользовательские модули</div>
+          <div id="userFiles" class="muted small">Пока нет</div>
+        </div>
+        <div class="card">
+          <div class="section-title">Каталог мер <span id="measureCount" class="muted"></span></div>
+          <div id="measureList" class="measure-catalog"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!--КОНСТРУКТОР-->
+  <section class="tab-panel" id="tab-builder">
+    <div class="builder">
+      <div class="card">
+        <div class="section-title">Новое правило</div>
+        <p class="muted small">Правило сохраняется в модуль <code>kb/user/50_user_rules.clp</code> после проверки
+          в изолированном окружении CLIPS и сразу участвует в выводе.</p>
+        <label class="field"><span>Пояснение (показывается в объяснении вывода)</span>
+          <input id="bTitle" placeholder="Например: Ремонт ночью на мосту — сопровождение ДПС"></label>
+        <div class="field"><span>ЕСЛИ (все условия одновременно)</span>
+          <div id="bConds"></div>
+          <button class="btn ghost small" id="bAddCond" type="button">+ условие</button>
+        </div>
+        <div class="field"><span>ТО</span>
+          <div class="row">
+            <select id="bAction">
+              <option value="recommend">рекомендовать меру</option>
+              <option value="suppress">исключить меру (разрешение конфликта)</option>
+            </select>
+            <select id="bMeasure"></select>
+            <select id="bPriority">
+              <option value="1">1 — немедленно</option>
+              <option value="2" selected>2 — первоочередно</option>
+              <option value="3">3 — дополнительно</option>
+            </select>
+          </div>
+        </div>
+        <label class="field"><span>Обоснование для пользователя</span>
+          <input id="bReason" placeholder="Почему мера нужна в этой ситуации"></label>
+        <div class="row">
+          <button class="btn ghost" id="bPreview" type="button">Проверить и показать код</button>
+          <button class="btn primary" id="bSave" type="button">Сохранить в базу знаний</button>
+        </div>
+        <div id="bOut"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Новая мера в каталог</div>
+        <div class="grid2">
+          <label class="field"><span>Код</span><input id="mId" placeholder="M-BUS-LANE"></label>
+          <label class="field"><span>Категория</span><select id="mCat"></select></label>
+        </div>
+        <label class="field"><span>Название</span><input id="mTitle" placeholder="Открыть выделенную полосу для всех ТС"></label>
+        <label class="field"><span>Описание</span><input id="mDesc"></label>
+        <label class="field"><span>Нормативная ссылка</span><input id="mNorm" placeholder="необязательно"></label>
+        <button class="btn primary" id="mSave" type="button">Добавить меру</button>
+        <div id="mOut"></div>
+        <hr>
+        <div class="section-title">Как расширять базу знаний</div>
+        <ol class="howto small">
+          <li><b>Новая мера</b> — факт <code>(measure ...)</code> в любом модуле; сразу доступна правилам.</li>
+          <li><b>Новое правило</b> — конструктор выше или <code>defrule</code> в своём файле <code>.clp</code>;
+            правая часть утверждает <code>(recommend (measure …) (priority …) (reason …))</code>.</li>
+          <li><b>Новый параметр ситуации</b> — факт <code>(param ...)</code>: форма консультации построится сама.</li>
+          <li><b>Новый тип события</b> — значение в списке <code>options</code> параметра <code>event</code> и модуль
+            правил для него.</li>
+          <li>После изменений запустите вкладку «Проверка БЗ».</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!--ПРОВЕРКА-->
+  <section class="tab-panel" id="tab-check">
+    <div class="check-head">
+      <div>
+        <h2>Проверка полноты и непротиворечивости</h2>
+        <p class="muted">Статический анализ правил, перебор ≈3500 ситуаций и прогон тестовых сценариев.</p>
+      </div>
+      <button class="btn primary" id="checkBtn">Запустить проверку</button>
+    </div>
+    <div id="checkOut"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
